@@ -1,0 +1,68 @@
+#!/bin/sh
+
+# 1. تغيير عنوان IP وإعدادات الشبكة
+uci set network.lan.ipaddr='192.168.1.20'
+uci set network.lan.netmask='255.255.255.0'
+
+# 2. حذف واجهات WAN و WAN6
+uci -q delete network.wan
+uci -q delete network.wan6
+uci -q delete dhcp.wan
+
+# 3. دمج منفذ WAN إلى جسر LAN (تحويله إلى LAN)
+# في معمارية DSA الحديثة، نضيف المنفذ إلى الـ device الخاص بـ LAN
+LAN_DEV=$(uci -q get network.lan.device)
+if [ -n "$LAN_DEV" ]; then
+    uci add_list network.$LAN_DEV.ports='wan'
+fi
+
+# 4. إيقاف DHCP و DHCPv6 على واجهة LAN
+uci set dhcp.lan.ignore='1'
+uci set dhcp.lan.dhcpv6='disabled'
+
+# حفظ إعدادات الشبكة
+uci commit network
+uci commit dhcp
+
+# 5. إعدادات الواي فاي
+# نقوم بإنشاء ملف الإعدادات مؤقتاً لكي يتعرف النظام على الكروت
+/sbin/wifi config >/dev/null 2>&1
+
+# نبحث عن الكروت ونطبق الإعدادات بناءً على التردد (2.4 أو 5)
+for radio in $(uci show wireless | grep "wireless.radio" | grep -v "default" | cut -d. -f2 | cut -d= -f1); do
+    band=$(uci get wireless.$radio.band)
+    
+    if [ "$band" = "2g" ]; then
+        # إعدادات 2.4GHz
+        uci set wireless.$radio.channel='6'
+        uci set wireless.$radio.htmode='HT20'
+        uci set wireless.$radio.txpower='40'
+        uci set wireless.$radio.country='US' # لفتح أقصى قوة إرسال مسموحة
+        # تغيير اسم الشبكة وإزالة كلمة المرور
+        for iface in $(uci show wireless | grep "device='$radio'" | cut -d. -f2 | cut -d= -f1); do
+            uci set wireless.$iface.ssid='AbduRaheem_2G'
+            uci set wireless.$iface.encryption='none'
+            uci set wireless.$iface.disabled='0'
+        done
+        
+    elif [ "$band" = "5g" ]; then
+        # إعدادات 5GHz
+        uci set wireless.$radio.channel='36'
+        uci set wireless.$radio.htmode='VHT40'
+        uci set wireless.$radio.txpower='40'
+        uci set wireless.$radio.country='US'
+        # تغيير اسم الشبكة وإزالة كلمة المرور
+        for iface in $(uci show wireless | grep "device='$radio'" | cut -d. -f2 | cut -d= -f1); do
+            uci set wireless.$iface.ssid='AbduRaheem_5G'
+            uci set wireless.$iface.encryption='none'
+            uci set wireless.$iface.disabled='0'
+        done
+    fi
+done
+
+# حفظ إعدادات الواي فاي
+uci commit wireless
+
+# إعادة تشغيل الخدمات لتطبيق التغييرات
+/etc/init.d/network reload
+/sbin/wifi reload
