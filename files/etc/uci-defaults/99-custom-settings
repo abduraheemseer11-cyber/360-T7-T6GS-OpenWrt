@@ -1,7 +1,9 @@
 #!/bin/sh
+
 # تغيير اسم النظام إلى WrtMax
 uci set system.@system[0].hostname='WrtMax'
 uci commit system
+
 # 1. تغيير عنوان IP وإعدادات الشبكة
 uci set network.lan.ipaddr='192.168.1.20'
 uci set network.lan.netmask='255.255.255.0'
@@ -26,7 +28,35 @@ uci set dhcp.lan.dhcpv6='disabled'
 uci commit network
 uci commit dhcp
 
-# 5. إعدادات الواي فاي
+# 5. تفعيل HTTPS (المنفذ 443) بجانب HTTP (المنفذ 80)
+uci set uhttpd.main.listen_http='0.0.0.0:80'
+uci set uhttpd.main.listen_https='0.0.0.0:443'
+uci commit uhttpd
+
+# 6. الجدار الناري: رفض كل الاتصالات الداخلية ما عدا المنافذ 80 و 443
+# تغيير سياسة منطقة LAN من ACCEPT إلى REJECT
+uci set firewall.@zone[0].input='REJECT'
+uci commit firewall
+
+# إضافة قاعدة للسماح بالمنفذ 80 (HTTP)
+uci add firewall rule
+uci set firewall.@rule[-1].name='Allow-Web-80'
+uci set firewall.@rule[-1].src='lan'
+uci set firewall.@rule[-1].proto='tcp'
+uci set firewall.@rule[-1].dest_port='80'
+uci set firewall.@rule[-1].target='ACCEPT'
+
+# إضافة قاعدة للسماح بالمنفذ 443 (HTTPS)
+uci add firewall rule
+uci set firewall.@rule[-1].name='Allow-Web-443'
+uci set firewall.@rule[-1].src='lan'
+uci set firewall.@rule[-1].proto='tcp'
+uci set firewall.@rule[-1].dest_port='443'
+uci set firewall.@rule[-1].target='ACCEPT'
+
+uci commit firewall
+
+# 7. إعدادات الواي فاي
 # نقوم بإنشاء ملف الإعدادات مؤقتاً لكي يتعرف النظام على الكروت
 /sbin/wifi config >/dev/null 2>&1
 
@@ -67,4 +97,8 @@ uci commit wireless
 
 # إعادة تشغيل الخدمات لتطبيق التغييرات
 /etc/init.d/network reload
+/etc/init.d/firewall restart
+/etc/init.d/uhttpd restart
 /sbin/wifi reload
+
+exit 0
