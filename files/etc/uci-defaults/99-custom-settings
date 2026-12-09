@@ -1,26 +1,30 @@
 #!/bin/sh
 
-# تغيير اسم النظام إلى WrtMax
+# 1. تغيير اسم النظام إلى WrtMax
 uci set system.@system[0].hostname='WrtMax'
 uci commit system
 
-# 1. تغيير عنوان IP وإعدادات الشبكة
+# 2. إجبار الواجهة على اللغة الإنجليزية
+uci set luci.main.lang='en'
+uci commit luci
+
+# 3. تغيير عنوان IP وإعدادات الشبكة
 uci set network.lan.ipaddr='192.168.1.20'
 uci set network.lan.netmask='255.255.255.0'
 
-# 2. حذف واجهات WAN و WAN6
+# 4. حذف واجهات WAN و WAN6
 uci -q delete network.wan
 uci -q delete network.wan6
 uci -q delete dhcp.wan
 
-# 3. دمج منفذ WAN إلى جسر LAN (تحويله إلى LAN)
+# 5. دمج منفذ WAN إلى جسر LAN (تحويله إلى LAN)
 # في معمارية DSA الحديثة، نضيف المنفذ إلى الـ device الخاص بـ LAN
 LAN_DEV=$(uci -q get network.lan.device)
 if [ -n "$LAN_DEV" ]; then
     uci add_list network.$LAN_DEV.ports='wan'
 fi
 
-# 4. إيقاف DHCP و DHCPv6 على واجهة LAN
+# 6. إيقاف DHCP و DHCPv6 على واجهة LAN
 uci set dhcp.lan.ignore='1'
 uci set dhcp.lan.dhcpv6='disabled'
 
@@ -28,12 +32,12 @@ uci set dhcp.lan.dhcpv6='disabled'
 uci commit network
 uci commit dhcp
 
-# 5. تفعيل HTTPS (المنفذ 443) بجانب HTTP (المنفذ 80)
+# 7. تفعيل HTTPS (المنفذ 443) بجانب HTTP (المنفذ 80)
 uci set uhttpd.main.listen_http='0.0.0.0:80'
 uci set uhttpd.main.listen_https='0.0.0.0:443'
 uci commit uhttpd
 
-# 6. الجدار الناري: رفض كل الاتصالات الداخلية ما عدا المنافذ 80 و 443
+# 8. الجدار الناري: رفض كل الاتصالات الداخلية ما عدا المنافذ 80 و 443
 # تغيير سياسة منطقة LAN من ACCEPT إلى REJECT
 uci set firewall.@zone[0].input='REJECT'
 uci commit firewall
@@ -56,7 +60,7 @@ uci set firewall.@rule[-1].target='ACCEPT'
 
 uci commit firewall
 
-# 7. إعدادات الواي فاي
+# 9. إعدادات الواي فاي
 # نقوم بإنشاء ملف الإعدادات مؤقتاً لكي يتعرف النظام على الكروت
 /sbin/wifi config >/dev/null 2>&1
 
