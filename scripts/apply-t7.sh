@@ -58,4 +58,14 @@ BEGIN { inblock=0; done=0 }
 
 mv "$tmp_file" "$MK_FILE"
 
+# --- نسخ إعدادات الـ UCI المخصصة (99-custom-settings) ---
+REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+if [ -d "$REPO_DIR/files" ]; then
+    cp -a "$REPO_DIR/files" "$ROOT/"
+    chmod +x "$ROOT/files/etc/uci-defaults/99-custom-settings"
+    echo "Custom UCI defaults (files) injected successfully!"
+else
+    echo "Warning: files directory not found in $REPO_DIR!"
+fi
+
 echo "Applied 360T7 patch to: $ROOT"
