@@ -98,4 +98,14 @@ else
   echo "Warning: $PLATFORM_FILE not found, skipped"
 fi
 
+# --- نسخ إعدادات الـ UCI المخصصة (99-custom-settings) ---
+REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+if [ -d "$REPO_DIR/files" ]; then
+    cp -a "$REPO_DIR/files" "$ROOT/"
+    chmod +x "$ROOT/files/etc/uci-defaults/99-custom-settings"
+    echo "Custom UCI defaults (files) injected successfully!"
+else
+    echo "Warning: files directory not found in $REPO_DIR!"
+fi
+
 echo "Applied NAND patch to: $ROOT"
