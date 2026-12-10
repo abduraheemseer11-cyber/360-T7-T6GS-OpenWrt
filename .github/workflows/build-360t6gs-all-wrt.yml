@@ -6,13 +6,13 @@ on:
       build-master:
         description: 'Build ImmortalWrt master (SNAPSHOT / Latest dev branch)'
         type: boolean
-        default: true
+        default: false
       release-tag:
         description: 'Build specific ImmortalWrt Release Tag or Branch (e.g. openwrt-25.12, v24.10.0)'
         type: string
-        default: ''
+        default: 'v24.10.0'
       ft-fix:
-        description: 'Apply FT fix patches (mac80211 + hostapd). NOTE: only for 6.18 kernel sources (immortalwrt master)'
+        description: 'Apply FT fix patches (mac80211 + hostapd). NOTE: Will be SKIPPED automatically on master branch to prevent build failures.'
         type: boolean
         default: true
 
@@ -35,7 +35,7 @@ jobs:
               '. + [{"name": $name, "repo": $repo, "ref": $ref, "ft-fix": $ftfix}]')
           }
           if [ "${{ inputs.build-master }}" == "true" ]; then add immortalwrt-master "https://github.com/immortalwrt/immortalwrt.git" master "$FT_FIX"; fi
-          if [ -n "${{ inputs.release-tag }}" ]; then add "immortalwrt-${{ inputs.release-tag }}" "https://github.com/immortalwrt/immortalwrt.git" "${{ inputs.release-tag }}" false; fi
+          if [ -n "${{ inputs.release-tag }}" ]; then add "immortalwrt-${{ inputs.release-tag }}" "https://github.com/immortalwrt/immortalwrt.git" "${{ inputs.release-tag }}" "$FT_FIX"; fi
           if [ "$MATRIX" == "[]" ]; then
             echo "::error::No source selected. Tick build-master or specify a release-tag."
             exit 1
@@ -57,7 +57,7 @@ jobs:
 
     steps:
       - name: Checkout this repo
-        uses: actions/checkout@v7
+        uses: actions/checkout@v4
 
       - name: Free disk space
         run: |
@@ -86,7 +86,7 @@ jobs:
           echo "srcsha=$(git -C source rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Restore download cache
-        uses: actions/cache@v6
+        uses: actions/cache@v4
         with:
           path: source/dl
           key: dl-${{ matrix.name }}-${{ github.sha }}-${{ steps.clone.outputs.srcsha }}
@@ -94,7 +94,7 @@ jobs:
             dl-${{ matrix.name }}-
 
       - name: Restore ccache
-        uses: actions/cache@v6
+        uses: actions/cache@v4
         with:
           path: source/.ccache
           key: ccache-${{ matrix.name }}-${{ github.sha }}-${{ steps.clone.outputs.srcsha }}
@@ -114,7 +114,7 @@ jobs:
           bash scripts/apply-t6gs.sh "$(pwd)/source"
 
       - name: Apply FT fix patches
-        if: matrix.ft-fix == 'true'
+        if: matrix.ft-fix == 'true' && matrix.ref != 'master'
         run: |
           bash scripts/apply-ft-fix.sh "$(pwd)/source"
 
@@ -147,7 +147,7 @@ jobs:
           ls -lah "artifacts/${{ matrix.name }}"
 
       - name: Upload artifacts
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.name }}
           path: artifacts/${{ matrix.name }}
