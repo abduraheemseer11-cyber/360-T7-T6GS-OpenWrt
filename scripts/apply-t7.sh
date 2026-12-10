@@ -19,7 +19,8 @@ if [ ! -f "$MK_FILE" ]; then
   exit 1
 fi
 
-PKGS="wpad-openssl luci luci-app-sqm luci-app-ttyd luci-app-filebrowser luci-app-easymesh luci-app-client-manager"
+# تم إضافة -wpad-basic-openssl و -wpad-openssl لإزالة الحزم الافتراضية، وإضافة wpad-mesh-openssl لدعم Mesh
+PKGS="-wpad-basic-openssl -wpad-openssl wpad-mesh-openssl luci luci-app-sqm luci-app-ttyd luci-app-filebrowser luci-app-easymesh luci-app-client-manager"
 
 tmp_file="$(mktemp)"
 
