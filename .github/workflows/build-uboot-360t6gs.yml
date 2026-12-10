@@ -12,7 +12,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - name: Checkout uboot-mt7621
-        uses: actions/checkout@v7
+        uses: actions/checkout@v4
         with:
           repository: Yuzhii0718/uboot-mt7621-dhcpd
           ref: main
@@ -32,7 +32,7 @@ jobs:
 
       - name: Cache OpenWrt toolchain
         id: cache-toolchain
-        uses: actions/cache@v6
+        uses: actions/cache@v4
         with:
           path: toolchain.tar.xz
           key: mt7621-toolchain-20230517
@@ -66,7 +66,7 @@ jobs:
             --yes
 
       - name: Upload artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v4
         with:
           name: u-boot-T6GS
           path: uboot-mt7621/archive/
