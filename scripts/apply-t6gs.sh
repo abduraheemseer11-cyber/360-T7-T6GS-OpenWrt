@@ -26,7 +26,8 @@ if [ ! -f "$DTS_SRC" ]; then
   exit 1
 fi
 
-PKGS="kmod-mt7915-firmware wpad-openssl luci luci-app-sqm luci-app-ttyd luci-app-filebrowser luci-app-easymesh luci-app-client-manager"
+# تم إضافة -wpad-basic-openssl و -wpad-openssl لإزالة الحزم الافتراضية، وإضافة wpad-mesh-openssl لدعم Mesh
+PKGS="kmod-mt7915-firmware -wpad-basic-openssl -wpad-openssl wpad-mesh-openssl luci luci-app-sqm luci-app-ttyd luci-app-filebrowser luci-app-easymesh luci-app-client-manager"
 
 cp "$DTS_SRC" "$DTS_DST"
 
